@@ -1,22 +1,26 @@
 import { Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom';
-import { useStore } from './lib/store';
-import Login from './pages/Login';
-import ProfileSetup from './pages/ProfileSetup';
-import Location from './pages/Location';
-import Home from './pages/Home';
-import Providers from './pages/Providers';
-import ProviderDetail from './pages/ProviderDetail';
+import { Loading } from './components';
+import { useLoc } from './lib/loc';
+import { useSession } from './lib/session';
 import Book from './pages/Book';
 import BookingPage from './pages/BookingPage';
 import Bookings from './pages/Bookings';
+import Home from './pages/Home';
+import Location from './pages/Location';
+import Login from './pages/Login';
 import Profile from './pages/Profile';
+import ProfileSetup from './pages/ProfileSetup';
+import ProviderDetail from './pages/ProviderDetail';
+import Providers from './pages/Providers';
 
 export default function App() {
-  const s = useStore();
+  const { user, ready } = useSession();
+  const loc = useLoc();
   const { pathname } = useLocation();
-  if (!s.loggedIn) return <div className="app"><Login /></div>;
-  if (!s.name) return <div className="app"><ProfileSetup /></div>;
-  if (!s.address) return <div className="app"><Location first /></div>;
+  if (!ready) return <div className="app"><Loading /></div>;
+  if (!user) return <div className="app"><Login /></div>;
+  if (!user.name) return <div className="app"><ProfileSetup user={user} /></div>;
+  if (!loc) return <div className="app"><Location first /></div>;
 
   const cls = ({ isActive }: { isActive: boolean }) => (isActive ? 'on' : '');
   const hideNav = pathname.startsWith('/booking/') || pathname.startsWith('/book/');

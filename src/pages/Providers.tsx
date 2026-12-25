@@ -1,36 +1,43 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { PROVIDERS, SERVICES, initials, rupee } from '../lib/data';
+import { Avatar, Loading } from '../components';
+import { api } from '../lib/api';
+import { rupees } from '../lib/format';
+import { useQuery } from '../lib/hooks';
+import { useLoc } from '../lib/loc';
+import { ProviderCard } from '../lib/types';
 
-type Sort = 'near' | 'rating' | 'price';
+type Sort = 'nearest' | 'rating' | 'price';
 
 export default function Providers() {
   const { service = '' } = useParams();
   const nav = useNavigate();
-  const [sort, setSort] = useState<Sort>('near');
-  const sv = SERVICES.find((x) => x.id === service);
-  const list = useMemo(() => {
-    const l = PROVIDERS.filter((p) => p.service.includes(service));
-    return [...l].sort((a, b) => (sort === 'near' ? a.km - b.km : sort === 'rating' ? b.rating - a.rating : a.rate - b.rate));
-  }, [service, sort]);
+  const loc = useLoc()!;
+  const [sort, setSort] = useState<Sort>('nearest');
+  const q = useQuery(() => api<ProviderCard[]>(`/customer/providers?service=${service}&lat=${loc.lat}&lng=${loc.lng}&sort=${sort}`), [service, loc.lat, loc.lng, sort], 15000);
 
   return (
     <main className="scr">
-      <button className="btn sm" style={{ minWidth: 44 }} onClick={() => nav(-1)} aria-label="Back">‹ Back</button>
-      <h1>{sv?.name ?? 'Providers'}</h1>
+      <button className="btn sm" onClick={() => nav('/')} aria-label="Back">‹ Back</button>
+      <h1 style={{ textTransform: 'capitalize' }}>{service.replace('-', ' ')}</h1>
+      <Link to={`/book/auto?service=${service}`} className="card hi" style={{ display: 'block' }}>
+        <b>Need someone right now?</b><div className="mt">We alert the nearest verified providers at once.</div>
+        <span className="btn p" style={{ minHeight: 44, marginTop: 10 }}>Auto-match me</span>
+      </Link>
       <div className="chips" role="group" aria-label="Sort">
-        {([['near', 'Nearest'], ['rating', 'Top rated'], ['price', 'Lowest price']] as [Sort, string][]).map(([k, l]) => (
-          <button key={k} className={'chip' + (sort === k ? ' on' : '')} aria-pressed={sort === k} onClick={() => setSort(k)}>{l}</button>
-        ))}
+        {([['nearest', 'Nearest'], ['rating', 'Top rated'], ['price', 'Lowest price']] as [Sort, string][]).map(([k, l]) => (
+          <button key={k} className={'chip' + (sort === k ? ' on' : '')} aria-pressed={sort === k} onClick={() => setSort(k)}>{l}</button>))}
       </div>
-      {list.length === 0 && <div className="card dash mt" style={{ textAlign: 'center' }}>No providers available near you for this service yet.</div>}
-      {list.map((p) => (
+      {q.loading && !q.data && <Loading />}
+      {q.error && !q.data && <div className="banner" role="alert">{q.error.message}</div>}
+      {q.data?.length === 0 && <div className="card dash mt" style={{ textAlign: 'center' }}>No providers are online near you right now. Try auto-match, or check back soon.</div>}
+      {q.data?.map((p) => (
         <Link key={p.id} to={`/provider/${p.id}?service=${service}`} className="card" style={{ display: 'flex', gap: 12 }}>
-          <div className="av">{initials(p.name)}</div>
+          <Avatar name={p.name} src={p.photo_url} />
           <div className="flex1" style={{ minWidth: 0 }}>
-            <div className="row"><b>{p.name}</b><b style={{ color: 'var(--pri-h)' }}>{rupee(p.rate)}/hr</b></div>
-            <div className="mt">Verified · {p.rating} ★ ({p.reviews}) · {p.years} yrs</div>
-            <div className="mt">{p.km} km · {p.area}</div>
+            <div className="row"><b>{p.name}</b><b style={{ color: 'var(--pri-h)' }}>{rupees(p.rate_paise)}/hr</b></div>
+            <div className="mt">Verified · {p.rating_count ? `${p.rating} ★ (${p.rating_count})` : 'New'} · {p.years_exp} yrs</div>
+            <div className="mt">{p.distance_km} km away{p.languages ? ` · ${p.languages}` : ''}</div>
           </div>
         </Link>
       ))}

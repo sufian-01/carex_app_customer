@@ -1,51 +1,44 @@
-import { FormEvent, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { setState, useStore } from '../lib/store';
-
-const SAVED = ['Parents\' home · Okhla, New Delhi', 'Home · Jamia Nagar, New Delhi'];
+import { ErrorText } from '../components';
+import { Loc, currentPosition, recentLocs, reversePlace, searchPlaces, setLoc } from '../lib/loc';
 
 export default function Location({ first }: { first?: boolean }) {
-  const s = useStore();
   const nav = useNavigate();
-  const [addr, setAddr] = useState(s.address);
+  const [q, setQ] = useState('');
+  const [results, setResults] = useState<Loc[]>([]);
+  const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
 
-  function save(value: string) {
-    setState({ address: value });
-    if (!first) nav('/');
+  useEffect(() => {
+    if (q.trim().length < 3) { setResults([]); return; }
+    const t = setTimeout(async () => {
+      setBusy(true); setMsg('');
+      try { const r = await searchPlaces(q.trim()); setResults(r); if (!r.length) setMsg('No match. Try adding your area or landmark.'); }
+      catch { setMsg('Search is unavailable. Use live location instead.'); }
+      finally { setBusy(false); }
+    }, 700);
+    return () => clearTimeout(t);
+  }, [q]);
+
+  function choose(l: Loc) { setLoc(l); if (!first) nav('/'); }
+  async function live() {
+    setBusy(true); setMsg('Finding you…');
+    try { const p = await currentPosition(); choose({ ...p, label: await reversePlace(p.lat, p.lng) }); } catch (e) { setMsg((e as Error).message); } finally { setBusy(false); }
   }
-  function submit(e: FormEvent) {
-    e.preventDefault();
-    if (addr.trim().length < 6) return setMsg('Enter a fuller address.');
-    save(addr.trim());
-  }
-  function live() {
-    if (!navigator.geolocation) return setMsg('Live location is not available. Type your address instead.');
-    setMsg('Finding you…');
-    navigator.geolocation.getCurrentPosition(
-      // TODO backend/maps: reverse-geocode lat/lng to an address and send coordinates with the request.
-      (p) => save(`Live location (${p.coords.latitude.toFixed(4)}, ${p.coords.longitude.toFixed(4)})`),
-      () => setMsg('Could not get your location. Allow access or type your address.'),
-      { enableHighAccuracy: true, timeout: 10000 }
-    );
-  }
+  const recent = recentLocs();
 
   return (
     <main className="scr">
-      <div className="map" aria-hidden="true"><div className="road" />
-        <div style={{ position: 'absolute', left: '50%', top: '50%', width: 0, height: 0 }}>
-          <div style={{ position: 'absolute', width: 120, height: 120, left: -60, top: -60 }}><div className="ring" /><div className="ring" /><div className="ring" /></div>
-          <div className="pt" style={{ left: -8, top: -8, background: 'var(--pri)', boxShadow: '0 0 0 6px rgba(14,165,233,.25)' }} /></div></div>
       <h1>Where do you need care?</h1>
-      <form onSubmit={submit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-        <div><label htmlFor="a">Search or type address</label>
-          <input id="a" className="in" value={addr} onChange={(e) => setAddr(e.target.value)} autoComplete="street-address" placeholder="Flat, building, locality" /></div>
-        <button type="button" className="btn" style={{ color: 'var(--pri-h)' }} onClick={live}>Use my live location</button>
-        {msg && <div role="status" className="mt">{msg}</div>}
-        <div className="mt">Saved</div>
-        {SAVED.map((v) => <button type="button" key={v} className="card" style={{ textAlign: 'left', color: 'var(--tx)', font: 'inherit', cursor: 'pointer', minHeight: 48 }} onClick={() => save(v)}>{v}</button>)}
-        <button className="btn p" type="submit">Confirm location</button>
-      </form>
+      <button type="button" className="btn p" onClick={live} disabled={busy}>Use my live location</button>
+      <div><label htmlFor="a">Or search your address</label>
+        <input id="a" className="in" value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off" placeholder="Area, building or landmark, e.g. Jamia Nagar" /></div>
+      {busy && <div role="status" className="mt">Searching…</div>}
+      <ErrorText error={msg} />
+      {results.length > 0 && <div className="sugg" role="listbox" aria-label="Address suggestions">{results.map((r) => <button type="button" role="option" aria-selected="false" key={r.label + r.lat} onClick={() => choose(r)}>{r.label}</button>)}</div>}
+      {recent.length > 0 && !results.length && (<><div className="mt">Recent</div><div className="sugg">{recent.map((r) => <button type="button" key={r.label} onClick={() => choose(r)}>{r.label}</button>)}</div></>)}
+      <div className="mt" style={{ marginTop: 'auto' }}>Address search by © OpenStreetMap contributors</div>
     </main>
   );
 }
