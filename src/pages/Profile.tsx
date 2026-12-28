@@ -32,6 +32,7 @@ export default function Profile() {
       </div>
       <ContactLink user={user!} />
       <Link to="/location" className="btn">Change address</Link>
+      <Link to="/report" className="btn">Report a problem or safety concern</Link>
       <InstallPrompt />
       <a className="mt" href={`${LANDING_URL}/provider-policy`} style={{ textAlign: 'center' }}>Terms and policies</a>
       <div className="flex1" />

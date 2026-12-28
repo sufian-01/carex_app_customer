@@ -33,6 +33,7 @@ export default function BookingPage() {
 
   const b = q.data;
   if (!b) return <main className="scr">{q.loading ? <Loading /> : <><div className="banner" role="alert">{q.error?.message ?? 'Booking not found'}</div><Link to="/" className="btn">Home</Link></>}</main>;
+  const Report = <Link to={`/report?booking=${b.id}`} className="mt" style={{ textAlign: 'center', textDecoration: 'underline', padding: 8 }}>Report a problem with this booking</Link>;
   const Home = <button className="btn sm" onClick={() => nav('/')} aria-label="Home">‹ Home</button>;
   const online = cfg.data?.online_payments ?? false;
   const lock = b.cash_lock_paise;
@@ -92,6 +93,7 @@ export default function BookingPage() {
       {sos && <div role="status" className="card" style={{ borderColor: 'rgba(239,68,68,.3)' }}>Alert sent to the CareX team. They will contact you.</div>}
       <button className="btn bad" onClick={() => act(async () => { await post('/sos'); setSos(true); })}>SOS — alert CareX team</button>
       {b.status === 'confirmed' && <button className="btn" disabled={busy} onClick={() => confirm('Cancel this booking?') && act(() => post('/cancel'))}>Cancel booking</button>}
+      {Report}
     </main>);
 
   if (b.status === 'completed') return (
@@ -110,6 +112,7 @@ export default function BookingPage() {
       <div className="flex1" />
       {b.can_review && <button className="btn p" disabled={!stars || busy} onClick={() => act(() => post('/review', { rating: stars, text }))}>Submit rating</button>}
       <Link to="/" className="btn">Done</Link>
+      {Report}
     </main>);
 
   return (<main className="scr">{Home}<h1>Booking cancelled</h1><p className="tx2">This booking was cancelled{b.pay_mode === 'online' ? '. Any online payment will be refunded.' : '.'}</p><Link to="/" className="btn p">Book again</Link></main>);

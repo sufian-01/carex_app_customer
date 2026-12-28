@@ -9,6 +9,7 @@ import Home from './pages/Home';
 import Location from './pages/Location';
 import Login from './pages/Login';
 import Profile from './pages/Profile';
+import Report from './pages/Report';
 import ProfileSetup from './pages/ProfileSetup';
 import ProviderDetail from './pages/ProviderDetail';
 import Providers from './pages/Providers';
@@ -35,6 +36,7 @@ export default function App() {
         <Route path="/booking/:id" element={<BookingPage />} />
         <Route path="/bookings" element={<Bookings />} />
         <Route path="/profile" element={<Profile />} />
+        <Route path="/report" element={<Report />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
       {!hideNav && (
