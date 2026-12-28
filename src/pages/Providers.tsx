@@ -5,7 +5,7 @@ import { api } from '../lib/api';
 import { rupees } from '../lib/format';
 import { useQuery } from '../lib/hooks';
 import { useLoc } from '../lib/loc';
-import { ProviderCard } from '../lib/types';
+import { Availability, ProviderCard } from '../lib/types';
 
 type Sort = 'nearest' | 'rating' | 'price';
 
@@ -14,12 +14,14 @@ export default function Providers() {
   const nav = useNavigate();
   const loc = useLoc()!;
   const [sort, setSort] = useState<Sort>('nearest');
+  const names = useQuery(() => api<Availability>(`/catalog/services?lat=${loc.lat}&lng=${loc.lng}`), [loc.lat, loc.lng]);
+  const title = names.data?.services.find((s) => s.slug === service)?.name ?? service.replace('-', ' ');
   const q = useQuery(() => api<ProviderCard[]>(`/customer/providers?service=${service}&lat=${loc.lat}&lng=${loc.lng}&sort=${sort}`), [service, loc.lat, loc.lng, sort], 15000);
 
   return (
     <main className="scr">
       <button className="btn sm" onClick={() => nav('/')} aria-label="Back">‹ Back</button>
-      <h1 style={{ textTransform: 'capitalize' }}>{service.replace('-', ' ')}</h1>
+      <h1>{title}</h1>
       <Link to={`/book/auto?service=${service}`} className="card hi" style={{ display: 'block' }}>
         <b>Need someone right now?</b><div className="mt">We alert the nearest verified providers at once.</div>
         <span className="btn p" style={{ minHeight: 44, marginTop: 10 }}>Auto-match me</span>

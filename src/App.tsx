@@ -41,9 +41,9 @@ export default function App() {
       </Routes>
       {!hideNav && (
         <nav className="nav" aria-label="Main">
-          <NavLink to="/" end className={cls}>Home</NavLink>
-          <NavLink to="/bookings" className={cls}>Bookings</NavLink>
-          <NavLink to="/profile" className={cls}>Profile</NavLink>
+          <NavLink to="/" end className={cls}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>Home</NavLink>
+          <NavLink to="/bookings" className={cls}><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>Bookings</NavLink>
+          <NavLink to="/profile" className={cls}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.5-7 8-7s8 3 8 7"/></svg>Profile</NavLink>
         </nav>
       )}
     </div>
